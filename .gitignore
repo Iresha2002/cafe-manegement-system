@@ -13,3 +13,9 @@ yarn-debug.log*
 .DS_Store
 Thumbs.db
 ~$*
+
+# Terraform local state & provider cache
+.terraform/
+*.tfstate
+*.tfstate.*
+

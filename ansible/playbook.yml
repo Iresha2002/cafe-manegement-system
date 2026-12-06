@@ -1,0 +1,47 @@
+---
+- name: Deploy Cafe Management System to Azure VM
+  hosts: cafe_cloud
+  become: yes
+
+  tasks:
+    - name: Update apt cache and install Docker, Docker Compose v2, and Git
+      apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - git
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker service is started and enabled
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add azureuser to docker group
+      user:
+        name: azureuser
+        groups: docker
+        append: yes
+
+    - name: Clone or update Cafe Management System repository
+      become: no
+      git:
+        repo: https://github.com/Iresha2002/cafe-manegement-system.git
+        dest: /home/azureuser/cafe-manegement-system
+        version: main
+        force: yes
+
+    - name: Ensure backend/.env exists from .env.example
+      become: no
+      copy:
+        src: /home/azureuser/cafe-manegement-system/backend/.env.example
+        dest: /home/azureuser/cafe-manegement-system/backend/.env
+        remote_src: yes
+        force: no
+
+    - name: Build and start Cafe containers with Docker Compose
+      command: docker compose up -d --build
+      args:
+        chdir: /home/azureuser/cafe-manegement-system
