@@ -42,8 +42,10 @@ pipeline {
         stage('Deploy to Azure Cloud via Ansible') {
             steps {
                 echo 'Deploying pre-built Docker Hub images to Azure VM via Ansible...'
-                dir('cafe-manegement-system/ansible') {
-                    sh 'ansible-playbook -i inventory.ini playbook.yml'
+                withCredentials([sshUserPrivateKey(credentialsId: 'azure-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    dir('cafe-manegement-system/ansible') {
+                        sh 'ansible-playbook -i inventory.ini playbook.yml -e "ansible_ssh_private_key_file=$SSH_KEY"'
+                    }
                 }
             }
         }
