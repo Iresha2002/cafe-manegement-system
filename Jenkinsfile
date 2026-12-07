@@ -2,6 +2,7 @@ pipeline {
     agent { label 'rootless-docker' }
 
     stages {
+        // ==================== CI STAGES ====================
         stage('Checkout') {
             steps {
                 echo 'Cloning Cafe Management System from GitHub...'
@@ -39,7 +40,19 @@ pipeline {
             }
         }
 
-        stage('Deploy to Azure Cloud via Ansible') {
+        // ==================== CD STAGES ====================
+        stage('Pre-Deploy Server Check') {
+            steps {
+                echo 'Verifying Azure VM (104.208.81.14) is reachable over SSH...'
+                withCredentials([sshUserPrivateKey(credentialsId: 'azure-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    dir('cafe-manegement-system/ansible') {
+                        sh 'ansible cafe_cloud -i inventory.ini -m ping -e "ansible_ssh_private_key_file=$SSH_KEY"'
+                    }
+                }
+            }
+        }
+
+        stage('Deploy to Azure (Ansible)') {
             steps {
                 echo 'Deploying pre-built Docker Hub images to Azure VM via Ansible...'
                 withCredentials([sshUserPrivateKey(credentialsId: 'azure-ssh-key', keyFileVariable: 'SSH_KEY')]) {
@@ -49,11 +62,23 @@ pipeline {
                 }
             }
         }
+
+        stage('Live Health Check') {
+            steps {
+                echo 'Verifying live Backend API and Frontend UI on Azure...'
+                sh '''
+                sleep 5
+                curl -f http://104.208.81.14:5000
+                echo ""
+                curl -f -I http://104.208.81.14:5173
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo '🎉 Cafe Management System built, pushed to Docker Hub, and deployed to Azure Cloud!'
+            echo '🎉 CI/CD Complete! Built, pushed to Docker Hub, deployed to Azure, and verified live!'
         }
         failure {
             echo '❌ Pipeline failed. Please inspect Console Output.'
