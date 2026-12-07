@@ -14,9 +14,12 @@ pipeline {
 
         stage('Build Docker Images') {
             steps {
-                echo 'Building Backend and Frontend Docker images...'
+                echo 'Setting up .env and building Docker images...'
                 dir('cafe-manegement-system') {
-                    sh 'docker compose build'
+                    sh '''
+                    cp -n backend/.env.example backend/.env || true
+                    docker compose build
+                    '''
                 }
             }
         }
