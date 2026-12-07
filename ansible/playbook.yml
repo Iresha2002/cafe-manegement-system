@@ -41,7 +41,7 @@
         remote_src: yes
         force: no
 
-    - name: Build and start Cafe containers with Docker Compose
-      command: docker compose up -d --build
+    - name: Pull images from Docker Hub and start Cafe containers
+      shell: docker compose pull && docker compose up -d --no-build
       args:
         chdir: /home/azureuser/cafe-manegement-system

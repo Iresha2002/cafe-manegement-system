@@ -4,61 +4,54 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                echo 'Cloning latest code from GitHub...'
-                checkout scm
-            }
-        }
-
-        stage('Setup Environment') {
-            steps {
-                echo 'Ensuring backend environment configuration exists...'
+                echo 'Cloning Cafe Management System from GitHub...'
                 sh '''
-                if [ ! -f backend/.env ]; then
-                    echo "Creating backend/.env from .env.example..."
-                    cp backend/.env.example backend/.env
-                fi
+                rm -rf cafe-manegement-system
+                git clone https://github.com/Iresha2002/cafe-manegement-system.git
                 '''
             }
         }
 
-        stage('Verify Tools') {
+        stage('Build Docker Images') {
             steps {
-                echo 'Checking Docker tools on rootless agent...'
-                sh 'whoami'
-                sh 'docker context show'
-                sh 'docker --version'
-                sh 'docker compose version'
+                echo 'Building Backend and Frontend Docker images...'
+                dir('cafe-manegement-system') {
+                    sh 'docker compose build'
+                }
             }
         }
 
-        stage('Build Containers') {
+        stage('Push to Docker Hub') {
             steps {
-                echo 'Building Cafe Frontend and Backend Docker images...'
-                sh 'docker compose build'
+                echo 'Pushing images to Docker Hub (iresha2002)...'
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    dir('cafe-manegement-system') {
+                        sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker compose push
+                        docker logout
+                        '''
+                    }
+                }
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy to Azure Cloud via Ansible') {
             steps {
-                echo 'Starting Cafe Management System containers (Database, Backend, Frontend)...'
-                sh 'docker compose up -d'
-            }
-        }
-
-        stage('Verify Running Services') {
-            steps {
-                echo 'Checking running cafe containers...'
-                sh 'docker compose ps'
+                echo 'Deploying pre-built Docker Hub images to Azure VM via Ansible...'
+                dir('cafe-manegement-system/ansible') {
+                    sh 'ansible-playbook -i inventory.ini playbook.yml'
+                }
             }
         }
     }
 
     post {
         success {
-            echo '🎉 Cafe Management System successfully built and deployed via Jenkins on PC 1!'
+            echo '🎉 Cafe Management System built, pushed to Docker Hub, and deployed to Azure Cloud!'
         }
         failure {
-            echo '❌ Deployment failed. Please inspect the console output.'
+            echo '❌ Pipeline failed. Please inspect Console Output.'
         }
     }
 }
