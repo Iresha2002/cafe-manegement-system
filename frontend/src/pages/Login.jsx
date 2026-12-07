@@ -90,7 +90,7 @@ const Login = () => {
           </div>
 
           <div className="mt-8 mb-6">
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Welcome Back!</h1>
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">Welcome </h1>
             <p className="text-gray-500 text-sm">Login to your account</p>
           </div>
 
